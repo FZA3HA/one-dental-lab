@@ -1,0 +1,963 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  EMPLOYEE
+  ACCOUNTANT
+  USER
+  DENTIST
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  UNPUBLISHED
+  ARCHIVED
+  EXPIRED
+}
+
+enum OfferStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  PAUSED
+  EXPIRED
+  TERMINATED
+  ARCHIVED
+}
+
+enum CommentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  HIDDEN
+  SPAM
+}
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+  FILE
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  VOID
+  CANCELLED
+}
+
+enum MessageStatus {
+  SENT
+  DELIVERED
+  READ
+}
+
+enum ConversationType {
+  DIRECT
+}
+
+enum FinancialRecordKind {
+  INVOICE
+  PAYMENT
+  EXPENSE
+  REVERSAL
+  NOTE
+}
+
+model Permission {
+  id          String @id @default(cuid())
+  key         String @unique
+  name        String
+  description String
+  group       String @default("general")
+  createdAt   DateTime @default(now())
+
+  userPermissions UserPermission[]
+}
+
+model User {
+  id                String @id @default(cuid())
+  username          String @unique
+  displayName       String
+  email             String?
+  passwordHash      String
+  role              Role @default(EMPLOYEE)
+  status            AccountStatus @default(ACTIVE)
+  isPrimary         Boolean @default(false)
+  profilePhotoMediaId String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  lastLoginAt       DateTime?
+  passwordChangedAt DateTime @default(now())
+  failedLoginAttempts Int @default(0)
+  lockedUntil       DateTime?
+  messagingBanned   Boolean @default(false)
+  createdById       String?
+
+  profilePhotoMedia MediaAsset? @relation("UserProfilePhoto", fields: [profilePhotoMediaId], references: [id], onDelete: SetNull)
+  sessions          Session[]
+  permissions       UserPermission[]
+  auditLogs         AuditLog[]
+  createdServices   Service[] @relation("ServiceCreatedBy")
+  createdOffers     Offer[] @relation("OfferCreatedBy")
+  createdMedia      MediaAsset[] @relation("MediaCreatedBy")
+  invoices          Invoice[] @relation("InvoiceCreatedBy")
+  payments          Payment[] @relation("PaymentCreatedBy")
+  expenses          Expense[] @relation("ExpenseCreatedBy")
+  financialRecords  FinancialRecord[] @relation("FinancialRecordCreatedBy")
+
+  conversationParticipants ConversationParticipant[]
+  sentMessages Message[] @relation("MessageSender")
+  receivedMessages Message[] @relation("MessageReceiver")
+  notifications Notification[]
+
+  @@index([role, status])
+  @@index([status])
+}
+
+model UserPermission {
+  id           String @id @default(cuid())
+  userId       String
+  permissionId String
+  granted      Boolean @default(true)
+  createdAt    DateTime @default(now())
+
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, permissionId])
+  @@index([permissionId])
+}
+
+model Session {
+  id          String @id @default(cuid())
+  tokenHash   String @unique
+  userId      String
+  csrfToken   String
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
+  ip          String?
+  userAgent   String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model BusinessSettings {
+  id                 String @id @default("main")
+  name               String @default("1D | ONE DENTAL LAB")
+  legalName          String?
+  logoMediaId        String?
+  faviconMediaId     String?
+  biography          String?
+  biographyAr        String?
+  businessIntro      String?
+  businessIntroAr    String?
+  mission            String?
+  missionAr          String?
+  experience         String?
+  phone              String[] @default([])
+  whatsapp           String?
+  email              String?
+  address            String?
+  addressAr          String?
+  mapsLink           String?
+  workingHours       Json @default("{}")
+  social             Json @default("{}")
+  contactInstructions String?
+  contactInstructionsAr String?
+  contactCta         String?
+  contactCtaAr       String?
+  defaultLanguage    String @default("en")
+  direction          String @default("ltr")
+  currency           String @default("USD")
+  timezone           String @default("UTC")
+  footerContent      String?
+  footerContentAr    String?
+  canonicalUrl       String?
+  seoTitle           String?
+  seoDescription     String?
+  ogImageMediaId     String?
+  robots             String @default("index,follow")
+  maintenanceMode    Boolean @default(false)
+  commentSettings    Json @default("{}")
+  homepageConfig     Json @default("{}")
+  navigationVisible  Boolean @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  logoMedia    MediaAsset? @relation("BusinessLogo", fields: [logoMediaId], references: [id], onDelete: SetNull)
+  faviconMedia MediaAsset? @relation("BusinessFavicon", fields: [faviconMediaId], references: [id], onDelete: SetNull)
+  ogImageMedia MediaAsset? @relation("BusinessOgImage", fields: [ogImageMediaId], references: [id], onDelete: SetNull)
+}
+
+model ManagerProfile {
+  id                 String @id @default("main")
+  name               String
+  nameAr             String?
+  photoMediaId       String?
+  professionalTitle  String?
+  professionalTitleAr String?
+  biography          String?
+  biographyAr        String?
+  qualifications     String?
+  experience         String?
+  publicContact      String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  photoMedia MediaAsset? @relation("ManagerPhoto", fields: [photoMediaId], references: [id], onDelete: SetNull)
+}
+
+model MediaAsset {
+  id               String @id @default(cuid())
+  kind             MediaKind @default(IMAGE)
+  filename         String
+  originalFilename String
+  mimeType         String
+  size             Int
+  storageKey       String @unique
+  url              String
+  thumbnailKey     String?
+  thumbnailUrl     String?
+  alt              String?
+  caption          String?
+  width            Int?
+  height           Int?
+  duration         Float?
+  externalUrl      String?
+  tags             String[] @default([])
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  createdById      String?
+
+  createdBy User? @relation("MediaCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  profileUsers       User[] @relation("UserProfilePhoto")
+  businessLogos      BusinessSettings[] @relation("BusinessLogo")
+  businessFavicons   BusinessSettings[] @relation("BusinessFavicon")
+  businessOgImages   BusinessSettings[] @relation("BusinessOgImage")
+  managerPhotos      ManagerProfile[] @relation("ManagerPhoto")
+  serviceMedia       ServiceMedia[]
+  offerMedia         OfferMedia[]
+  offersPromotional  Offer[] @relation("OfferPromotionalMedia")
+  offersVideo        Offer[] @relation("OfferVideoMedia")
+  portfolioMedia     PortfolioMedia[]
+  portfolioCovers    PortfolioItem[] @relation("PortfolioCover")
+  testimonialPhotos  Testimonial[] @relation("TestimonialPhoto")
+  testimonialVideos  Testimonial[] @relation("TestimonialVideo")
+  interviewGuestPhotos Interview[] @relation("InterviewGuestPhoto")
+  interviewCovers    Interview[] @relation("InterviewCover")
+  interviewVideos    Interview[] @relation("InterviewVideo")
+  articleCovers      Article[] @relation("ArticleCover")
+  expenseReceipts    Expense[] @relation("ExpenseReceipt")
+  financialDocuments FinancialDocument[]
+
+  @@index([kind])
+  @@index([createdAt])
+}
+
+model ServiceCategory {
+  id          String @id @default(cuid())
+  slug        String @unique
+  name        String
+  nameAr      String?
+  description String?
+  descriptionAr String?
+  order       Int @default(0)
+  visible     Boolean @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  services    Service[]
+}
+
+model Service {
+  id                 String @id @default(cuid())
+  slug               String @unique
+  name               String
+  nameAr             String?
+  shortDescription   String?
+  shortDescriptionAr String?
+  description        String?
+  descriptionAr      String?
+  price              Decimal?
+  previousPrice      Decimal?
+  currency           String @default("USD")
+  unit               String?
+  categoryId         String?
+  availability       Boolean @default(true)
+  displayOrder       Int @default(0)
+  featured           Boolean @default(false)
+  status             ContentStatus @default(DRAFT)
+  pricingNotes       String?
+  additionalInfo     String?
+  seoTitle           String?
+  seoDescription     String?
+  videoUrl           String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  createdById        String?
+
+  category   ServiceCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  createdBy  User? @relation("ServiceCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  features   ServiceFeature[]
+  media      ServiceMedia[]
+  offers     OfferService[]
+  testimonials Testimonial[]
+  interviewServices InterviewService[]
+
+  @@index([status, displayOrder])
+  @@index([categoryId])
+}
+
+model ServiceFeature {
+  id        String @id @default(cuid())
+  serviceId String
+  label     String
+  labelAr   String?
+  order     Int @default(0)
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([serviceId])
+}
+
+model ServiceMedia {
+  id        String @id @default(cuid())
+  serviceId String
+  mediaId   String
+  role      String @default("gallery")
+  order     Int @default(0)
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  media   MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@index([serviceId])
+  @@index([mediaId])
+}
+
+model Offer {
+  id                String @id @default(cuid())
+  slug              String @unique
+  title             String
+  titleAr           String?
+  description       String?
+  descriptionAr     String?
+  promotionalMediaId String?
+  videoMediaId      String?
+  videoUrl          String?
+  discountAmount    Decimal?
+  discountPercent   Decimal?
+  previousPrice     Decimal?
+  newPrice          Decimal?
+  currency          String @default("USD")
+  conditions        String?
+  conditionsAr      String?
+  startAt           DateTime?
+  endAt             DateTime?
+  timezone          String @default("UTC")
+  status            OfferStatus @default(DRAFT)
+  featured          Boolean @default(false)
+  displayOrder      Int @default(0)
+  seoTitle          String?
+  seoDescription    String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  createdById       String?
+
+  promotionalMedia MediaAsset? @relation("OfferPromotionalMedia", fields: [promotionalMediaId], references: [id], onDelete: SetNull)
+  videoMedia       MediaAsset? @relation("OfferVideoMedia", fields: [videoMediaId], references: [id], onDelete: SetNull)
+  createdBy        User? @relation("OfferCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  services         OfferService[]
+  media            OfferMedia[]
+
+  @@index([status, startAt, endAt])
+  @@index([displayOrder])
+}
+
+model OfferService {
+  id        String @id @default(cuid())
+  offerId   String
+  serviceId String
+
+  offer   Offer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([offerId, serviceId])
+}
+
+model OfferMedia {
+  id      String @id @default(cuid())
+  offerId String
+  mediaId String
+  order   Int @default(0)
+
+  offer Offer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  media MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@index([offerId])
+}
+
+model PortfolioCategory {
+  id          String @id @default(cuid())
+  slug        String @unique
+  name        String
+  nameAr      String?
+  description String?
+  order       Int @default(0)
+  visible     Boolean @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  items PortfolioItem[]
+}
+
+model PortfolioItem {
+  id                String @id @default(cuid())
+  slug              String @unique
+  title             String
+  titleAr           String?
+  description       String?
+  descriptionAr     String?
+  serviceCategory   String?
+  technicalDetails  String?
+  technicalDetailsAr String?
+  categoryId        String?
+  featured          Boolean @default(false)
+  status            ContentStatus @default(DRAFT)
+  displayOrder      Int @default(0)
+  coverMediaId      String?
+  videoUrl          String?
+  seoTitle          String?
+  seoDescription    String?
+  commentsEnabled   Boolean @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  category  PortfolioCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  coverMedia MediaAsset? @relation("PortfolioCover", fields: [coverMediaId], references: [id], onDelete: SetNull)
+  gallery   PortfolioMedia[]
+  interviewPortfolio InterviewPortfolio[]
+  blocks             ContentBlock[]
+
+  @@index([status, displayOrder])
+  @@index([categoryId])
+}
+
+model PortfolioMedia {
+  id              String @id @default(cuid())
+  portfolioItemId String
+  mediaId         String
+  order           Int @default(0)
+  caption         String?
+
+  portfolioItem PortfolioItem @relation(fields: [portfolioItemId], references: [id], onDelete: Cascade)
+  media         MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@index([portfolioItemId])
+}
+
+model Testimonial {
+  id                 String @id @default(cuid())
+  dentistName        String
+  dentistNameAr      String?
+  dentistPhotoMediaId String?
+  clinicName         String?
+  professionalTitle  String?
+  review             String
+  reviewAr           String?
+  rating             Int?
+  videoMediaId       String?
+  videoUrl           String?
+  relatedServiceId   String?
+  status             ContentStatus @default(DRAFT)
+  featured           Boolean @default(false)
+  displayOrder       Int @default(0)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  dentistPhotoMedia MediaAsset? @relation("TestimonialPhoto", fields: [dentistPhotoMediaId], references: [id], onDelete: SetNull)
+  videoMedia        MediaAsset? @relation("TestimonialVideo", fields: [videoMediaId], references: [id], onDelete: SetNull)
+  relatedService    Service? @relation(fields: [relatedServiceId], references: [id], onDelete: SetNull)
+
+  @@index([status, displayOrder])
+}
+
+model InterviewGuest {
+  id                 String @id @default(cuid())
+  name               String
+  nameAr             String?
+  professionalInfo   String?
+  photoMediaId       String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model Interview {
+  id                 String @id @default(cuid())
+  slug               String @unique
+  title              String
+  titleAr            String?
+  guestName          String
+  guestNameAr        String?
+  guestPhotoMediaId  String?
+  guestProfessionalInfo String?
+  coverMediaId       String?
+  videoMediaId       String?
+  videoUrl           String?
+  description        String?
+  descriptionAr      String?
+  publishedAt        DateTime?
+  transcript         String?
+  questionsAnswers   Json @default("[]")
+  featured           Boolean @default(false)
+  status             ContentStatus @default(DRAFT)
+  seoTitle           String?
+  seoDescription     String?
+  commentsEnabled    Boolean @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  guestPhotoMedia MediaAsset? @relation("InterviewGuestPhoto", fields: [guestPhotoMediaId], references: [id], onDelete: SetNull)
+  coverMedia      MediaAsset? @relation("InterviewCover", fields: [coverMediaId], references: [id], onDelete: SetNull)
+  videoMedia      MediaAsset? @relation("InterviewVideo", fields: [videoMediaId], references: [id], onDelete: SetNull)
+  services        InterviewService[]
+  portfolio       InterviewPortfolio[]
+
+  @@index([status, publishedAt])
+}
+
+model InterviewService {
+  id          String @id @default(cuid())
+  interviewId String
+  serviceId   String
+
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([interviewId, serviceId])
+}
+
+model InterviewPortfolio {
+  id               String @id @default(cuid())
+  interviewId      String
+  portfolioItemId  String
+
+  interview     Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  portfolioItem PortfolioItem @relation(fields: [portfolioItemId], references: [id], onDelete: Cascade)
+
+  @@unique([interviewId, portfolioItemId])
+}
+
+model Article {
+  id               String @id @default(cuid())
+  slug             String @unique
+  title            String
+  titleAr          String?
+  excerpt          String?
+  excerptAr        String?
+  body             String
+  bodyAr           String?
+  coverMediaId     String?
+  author           String?
+  publishedAt      DateTime?
+  status           ContentStatus @default(DRAFT)
+  featured         Boolean @default(false)
+  seoTitle         String?
+  seoDescription   String?
+  commentsEnabled  Boolean @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  coverMedia MediaAsset? @relation("ArticleCover", fields: [coverMediaId], references: [id], onDelete: SetNull)
+  blocks     ContentBlock[]
+
+  @@index([status, publishedAt])
+}
+
+model ContentBlock {
+  id                 String @id @default(cuid())
+  type               String
+  data               Json @default("{}")
+  order             Int @default(0)
+  articleId         String?
+  sitePageSectionId String?
+  portfolioItemId   String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  article         Article? @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  sitePageSection SitePageSection? @relation(fields: [sitePageSectionId], references: [id], onDelete: Cascade)
+  portfolioItem   PortfolioItem? @relation(fields: [portfolioItemId], references: [id], onDelete: Cascade)
+
+  @@index([articleId, order])
+  @@index([sitePageSectionId, order])
+}
+
+model SitePage {
+  id          String @id @default(cuid())
+  slug        String @unique
+  title       String
+  titleAr     String?
+  status      ContentStatus @default(DRAFT)
+  seoTitle    String?
+  seoDescription String?
+  visible     Boolean @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sections SitePageSection[]
+}
+
+model SitePageSection {
+  id          String @id @default(cuid())
+  sitePageId  String
+  type        String
+  title       String?
+  data        Json @default("{}")
+  order       Int @default(0)
+  visible     Boolean @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sitePage SitePage @relation(fields: [sitePageId], references: [id], onDelete: Cascade)
+  blocks   ContentBlock[]
+
+  @@index([sitePageId, order])
+}
+
+model SiteNavigation {
+  id        String @id @default(cuid())
+  label     String
+  labelAr   String?
+  href      String
+  order     Int @default(0)
+  visible   Boolean @default(true)
+  parentId  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([order, visible])
+}
+
+model Comment {
+  id                 String @id @default(cuid())
+  contentType        String
+  contentId          String
+  displayName        String
+  email              String?
+  body               String
+  status             CommentStatus @default(PENDING)
+  spam               Boolean @default(false)
+  reported           Boolean @default(false)
+  moderationMetadata Json @default("{}")
+  ip                 String?
+  userAgent          String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([contentType, contentId, status])
+  @@index([status, createdAt])
+}
+
+model ContactInquiry {
+  id               String @id @default(cuid())
+  name             String
+  email            String?
+  phone            String?
+  clinicName       String?
+  message          String
+  relatedType      String?
+  relatedId        String?
+  relatedTitle     String?
+  serviceInterest  String?
+  offerInterest    String?
+  status           String @default("NEW")
+  respondedAt      DateTime?
+  response         String?
+  ip               String?
+  userAgent        String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model ExpenseCategory {
+  id          String @id @default(cuid())
+  name        String
+  nameAr      String?
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  expenses Expense[]
+}
+
+model Invoice {
+  id              String @id @default(cuid())
+  invoiceNumber   String @unique
+  customerName    String
+  customerEmail   String?
+  customerAddress String?
+  issueDate       DateTime @default(now())
+  dueDate         DateTime?
+  currency        String @default("USD")
+  status          InvoiceStatus @default(DRAFT)
+  subtotal        Decimal @default(0)
+  tax             Decimal @default(0)
+  total           Decimal @default(0)
+  notes           String?
+  createdById     String?
+  voided          Boolean @default(false)
+  voidReason      String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  createdBy  User? @relation("InvoiceCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  items      InvoiceItem[]
+  payments   Payment[]
+  documents  FinancialDocument[]
+  records    FinancialRecord[]
+
+  @@index([status, issueDate])
+}
+
+model InvoiceItem {
+  id          String @id @default(cuid())
+  invoiceId   String
+  description String
+  quantity    Decimal @default(1)
+  unitPrice   Decimal @default(0)
+  total       Decimal @default(0)
+  createdAt   DateTime @default(now())
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+}
+
+model Payment {
+  id          String @id @default(cuid())
+  invoiceId   String?
+  amount      Decimal
+  currency    String @default("USD")
+  method      String?
+  paidAt      DateTime @default(now())
+  reference   String?
+  notes       String?
+  status      String @default("COMPLETED")
+  createdById String?
+  reversalOfId String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  invoice     Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  createdBy   User? @relation("PaymentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([invoiceId, paidAt])
+}
+
+model Expense {
+  id               String @id @default(cuid())
+  categoryId       String?
+  description      String
+  amount           Decimal
+  currency         String @default("USD")
+  date             DateTime @default(now())
+  supplierName     String?
+  receiptMediaId   String?
+  notes            String?
+  createdById      String?
+  voided           Boolean @default(false)
+  voidReason       String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  category     ExpenseCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  receiptMedia MediaAsset? @relation("ExpenseReceipt", fields: [receiptMediaId], references: [id], onDelete: SetNull)
+  createdBy    User? @relation("ExpenseCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([categoryId, date])
+}
+
+model FinancialRecord {
+  id             String @id @default(cuid())
+  kind           FinancialRecordKind
+  title          String
+  amount         Decimal @default(0)
+  currency       String @default("USD")
+  date           DateTime @default(now())
+  notes          String?
+  customerName   String?
+  supplierName   String?
+  invoiceId      String?
+  paymentId      String?
+  expenseId      String?
+  createdById    String?
+  voided         Boolean @default(false)
+  voidReason     String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  invoice    Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  createdBy  User? @relation("FinancialRecordCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([kind, date])
+}
+
+model FinancialDocument {
+  id              String @id @default(cuid())
+  mediaId         String
+  title           String?
+  invoiceId       String?
+  createdAt       DateTime @default(now())
+
+  media   MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  invoice Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+}
+
+model AuditLog {
+  id          String @id @default(cuid())
+  userId      String?
+  action      String
+  entityType  String
+  entityId    String?
+  metadata    Json @default("{}")
+  ip          String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([entityType, entityId])
+  @@index([action])
+}
+
+model Conversation {
+  id String @id @default(cuid())
+  type ConversationType @default(DIRECT)
+  pairKey String? @unique
+  lastMessageAt DateTime?
+  lastMessagePreview String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  participants ConversationParticipant[]
+  messages Message[]
+
+  @@index([lastMessageAt])
+}
+
+model ConversationParticipant {
+  id String @id @default(cuid())
+  conversationId String
+  userId String
+  lastReadAt DateTime?
+  lastReadMessageId String?
+  unreadCount Int @default(0)
+  muted Boolean @default(false)
+  archived Boolean @default(false)
+  pinned Boolean @default(false)
+  joinedAt DateTime @default(now())
+  leftAt DateTime?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId])
+  @@index([userId, leftAt, archived, lastReadAt])
+}
+
+model Message {
+  id String @id @default(cuid())
+  conversationId String
+  senderId String
+  receiverId String
+  clientMessageId String?
+  text String @default("")
+  status MessageStatus @default(SENT)
+  replyToId String?
+  sentAt DateTime @default(now())
+  deliveredAt DateTime?
+  readAt DateTime?
+  editedAt DateTime?
+  deletedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender User @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("MessageReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  replyTo Message? @relation("MessageReplyTo", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies Message[] @relation("MessageReplyTo")
+  attachments MessageAttachment[]
+
+  @@unique([conversationId, senderId, clientMessageId])
+  @@index([conversationId, createdAt])
+  @@index([receiverId, status, createdAt])
+  @@index([senderId, createdAt])
+}
+
+model MessageAttachment {
+  id String @id @default(cuid())
+  messageId String
+  uploaderId String
+  kind String @default("file")
+  filename String
+  originalFilename String
+  mimeType String
+  size Int
+  storageKey String @unique
+  url String
+  createdAt DateTime @default(now())
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id String @id @default(cuid())
+  userId String
+  type String
+  title String
+  body String?
+  entityType String?
+  entityId String?
+  conversationId String?
+  messageId String?
+  readAt DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+}
+
+model SiteSetting {
+  id        String @id @default(cuid())
+  key       String @unique
+  value     Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
