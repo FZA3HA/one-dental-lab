@@ -440,26 +440,39 @@ export function SimpleApp() {
           </div>
 
           <div className="relative border-t border-lab-gold/15">
-            <div className="mx-auto max-w-6xl px-5 pb-24 pt-8 sm:pb-8 sm:pl-24">
-              <div className="flex flex-col gap-3 text-sm text-lab-sand sm:flex-row sm:items-center sm:justify-between">
-                <p>© {arabicNumber(year)} {BRAND}. جميع الحقوق محفوظة.</p>
-                <p>معمل أسنان لطلبات الأطباء والعيادات.</p>
+            <div className="mx-auto max-w-6xl px-5 pb-24 pt-8 sm:pb-8">
+              <div className="sm:pl-24">
+                <div className="flex flex-col gap-3 text-sm text-lab-sand sm:flex-row sm:items-center sm:justify-between">
+                  <p>© {arabicNumber(year)} {BRAND}. جميع الحقوق محفوظة.</p>
+                  <p>معمل أسنان لطلبات الأطباء والعيادات.</p>
+                </div>
               </div>
-              <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-lab-gold/10 pt-4 text-xs text-lab-sand/70">
-                <span dir="ltr" className="tracking-wide">
-                  Created by FZA3HA
-                </span>
-                <span aria-hidden className="text-lab-gold/40">
-                  —
-                </span>
-                <a
-                  href="https://fza3ha.github.io/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-lab-gold underline-offset-4 transition-colors duration-300 hover:text-lab-goldlight hover:underline"
-                >
-                  تواصل مع المطور
-                </a>
+
+              <div className="mt-8 flex flex-col items-center border-t border-lab-gold/10 pt-8">
+                <div className="relative">
+                  <span aria-hidden className="dev-orb-aura" />
+                  <span aria-hidden className="dev-orb-orbit" />
+                  <a
+                    href="https://fza3ha.github.io/"
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="تواصل مع المطور — يفتح الموقع في نافذة جديدة"
+                    className="dev-orb"
+                  >
+                    <span aria-hidden className="dev-orb-star">✦</span>
+                    <span className="dev-orb-text">
+                      <span>تواصل</span>
+                      <span className="dev-orb-text-gold">مع المطور</span>
+                    </span>
+                  </a>
+                </div>
+                <div className="mt-5 flex items-center gap-3">
+                  <span aria-hidden className="h-px w-6 bg-lab-gold/30" />
+                  <p className="text-[0.62rem] tracking-[0.22em] text-lab-sand/60">
+                    <span dir="ltr">Created by FZA3HA</span>
+                  </p>
+                  <span aria-hidden className="h-px w-6 bg-lab-gold/30" />
+                </div>
               </div>
             </div>
           </div>
