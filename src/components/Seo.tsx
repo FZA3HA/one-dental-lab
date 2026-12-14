@@ -8,7 +8,7 @@ export function Seo(props: { title: string; description?: string; canonical?: st
     setMeta('og:description', props.description ?? '', true);
     setMeta('og:image', props.ogImage ?? '', true);
     setMeta('twitter:card', 'summary_large_image');
-    setMeta('robots', props.noindex ? 'noindex' : 'index,follow');
+    setMeta('robots', props.noindex ? 'noindex, nofollow' : 'index,follow');
     if (props.canonical) {
       let link = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
       if (!link) { link = document.createElement('link'); link.rel = 'canonical'; document.head.appendChild(link); }

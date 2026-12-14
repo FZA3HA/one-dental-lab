@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import fs from 'node:fs';
 import path from 'node:path';
 
 // Static build for the GitHub Pages review demo. The production build keeps
@@ -18,6 +19,13 @@ export default defineConfig({
           '</head>',
           '    <meta name="robots" content="noindex, nofollow" />\n  </head>',
         );
+      },
+      closeBundle() {
+        const outDir = path.resolve(__dirname, 'dist-demo');
+        const indexFile = path.join(outDir, 'index.html');
+        if (fs.existsSync(indexFile)) {
+          fs.copyFileSync(indexFile, path.join(outDir, '404.html'));
+        }
       },
     },
   ],
