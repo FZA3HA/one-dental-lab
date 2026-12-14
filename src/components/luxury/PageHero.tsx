@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { GoldRing, GoldSphere, Reveal, RevealWords } from '@/components/Luxury';
+import { Reveal, RevealWords } from '@/components/Luxury';
+import logoImage from '@/assets/brand/logo.png';
 
 export function PageHero({
   index,
@@ -49,16 +50,14 @@ export function PageHero({
           {children ? <Reveal delay={180}>{children}</Reveal> : null}
         </div>
 
-        <div className="luxury-stage relative mx-auto hidden aspect-square w-full max-w-[24rem] md:block" aria-hidden="true">
+        <div
+          className="relative mx-auto hidden w-full max-w-[23rem] md:flex md:items-center md:justify-center"
+          aria-hidden="true"
+        >
           <span className="ghost-number">{index}</span>
-          <div className="orbit-line" />
-          <GoldRing className="inset-0 m-auto w-[92%]" hole={61} outer={80} duration={38} />
-          <GoldRing className="inset-0 m-auto w-[54%]" hole={52} outer={72} tilt="rotateX(58deg) rotateZ(28deg)" duration={24} />
-          <GoldSphere className="inset-0 m-auto h-16 w-16" />
-          <GoldSphere className="right-[8%] top-[16%] h-3.5 w-3.5 [animation-delay:1.4s]" />
-          <GoldSphere className="bottom-[18%] left-[12%] h-2.5 w-2.5 [animation-delay:2.4s]" />
-          <span className="gold-dust left-[14%] top-[24%]" />
-          <span className="gold-dust right-[18%] bottom-[16%] [animation-delay:2s]" />
+          <div className="hero-emblem">
+            <img src={logoImage} alt="" aria-hidden="true" />
+          </div>
         </div>
       </div>
     </section>

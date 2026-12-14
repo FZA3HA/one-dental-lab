@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from '@phosphor-icons/react';
-import { GoldCoin, GoldRing, GoldSphere, Reveal } from '@/components/Luxury';
+import { GoldCoin, Reveal } from '@/components/Luxury';
 import { PHONE_DISPLAY, PHONE_TEL } from '@/lib/site';
 import { Phone } from '@phosphor-icons/react';
 
@@ -23,12 +23,8 @@ export function ContactActions({
             <Phone size={18} weight="fill" aria-hidden />
           </GoldCoin>
           <span>
-            <span className="block text-xs text-lab-sand">اتصل بنا</span>
-            <span
-              dir="ltr"
-              className="mt-1 block text-xl font-medium tracking-wide text-lab-cream transition-colors duration-300 group-hover:text-lab-goldlight"
-            >
-              {PHONE_DISPLAY}
+            <span className="block text-sm font-medium text-lab-cream transition-colors duration-300 group-hover:text-lab-goldlight">
+              اتصل بنا
             </span>
           </span>
         </a>
@@ -56,10 +52,10 @@ export function ContactCta() {
         <div className="luxury-vignette" />
       </div>
 
-      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 sm:py-20 md:grid-cols-[1.12fr_0.88fr] md:gap-10">
+      <div className="relative mx-auto max-w-3xl px-5 py-16 text-center sm:py-20">
         <div>
           <Reveal>
-            <p className="eyebrow">٠٤ / التواصل</p>
+            <p className="eyebrow justify-center">٠٤ / التواصل</p>
           </Reveal>
           <Reveal delay={80}>
             <h2 className="heading-balance mt-6 text-4xl font-semibold leading-[1.22] text-lab-cream sm:text-5xl sm:leading-[1.18]">
@@ -69,17 +65,8 @@ export function ContactCta() {
             </h2>
           </Reveal>
           <Reveal delay={140}>
-            <ContactActions className="mt-9 max-w-xl" />
+            <ContactActions className="mx-auto mt-9 max-w-xl text-right" />
           </Reveal>
-        </div>
-
-        <div className="luxury-stage relative mx-auto hidden aspect-square w-full max-w-sm md:block" aria-hidden="true">
-          <GoldRing className="inset-0 m-auto w-[92%]" hole={63} outer={79} tilt="rotateX(68deg) rotateZ(-24deg)" duration={38} />
-          <GoldRing className="inset-0 m-auto w-[58%]" hole={52} outer={72} tilt="rotateX(58deg) rotateZ(34deg)" duration={24} />
-          <GoldSphere className="inset-0 m-auto h-20 w-20" />
-          <GoldSphere className="bottom-[16%] right-[8%] h-3 w-3 [animation-delay:1.4s]" />
-          <span className="gold-dust left-[16%] top-[20%]" />
-          <span className="gold-dust right-[22%] top-[12%] [animation-delay:2s]" />
         </div>
       </div>
     </section>

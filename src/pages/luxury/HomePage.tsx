@@ -1,22 +1,13 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from '@phosphor-icons/react';
 import { Seo } from '@/components/Seo';
-import {
-  GoldRing,
-  GoldSphere,
-  Reveal,
-  RevealWords,
-  ToothSculpture,
-} from '@/components/Luxury';
-import { ServicesList } from '@/components/luxury/ServicesList';
+import { Reveal, RevealWords } from '@/components/Luxury';
+import { LogoShowcase } from '@/components/luxury/LogoShowcase';
 import { ProcessSteps } from '@/components/luxury/ProcessSteps';
 import { ContactCta } from '@/components/luxury/ContactCta';
-import { useServices } from '@/lib/useServices';
 import { BRAND, STATIC_DEMO } from '@/lib/site';
 
 export function HomePage() {
-  const { services, loading } = useServices();
-
   return (
     <>
       <Seo
@@ -76,51 +67,9 @@ export function HomePage() {
             </Reveal>
           </div>
 
-          <div className="luxury-stage relative mx-auto w-full max-w-[28rem] md:max-w-none" aria-hidden="true">
-            <span className="ghost-number">٠١</span>
-            <div className="orbit-line" />
-            <ToothSculpture className="relative z-10 mx-auto w-[min(78vw,24rem)]" />
-            <GoldRing className="inset-x-0 -bottom-[3%] mx-auto w-[86%]" />
-            <GoldSphere className="right-[7%] top-[13%] z-20 h-5 w-5" />
-            <GoldSphere className="left-[9%] top-[40%] z-20 h-3 w-3 [animation-delay:1.1s]" />
-            <GoldSphere className="bottom-[24%] right-[14%] z-20 h-2.5 w-2.5 [animation-delay:2.2s]" />
-            <span className="gold-dust left-[18%] top-[18%] z-20" />
-            <span className="gold-dust bottom-[34%] right-[10%] z-20 [animation-delay:1.6s]" />
-            <span className="gold-dust left-[44%] top-[4%] z-20 [animation-delay:3s]" />
+          <div className="relative mx-auto w-full max-w-[24rem] md:max-w-[23rem]">
+            <LogoShowcase />
           </div>
-        </div>
-      </section>
-
-      <section className="border-b border-lab-gold/15 bg-lab-coal">
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 sm:py-20 md:grid-cols-[0.72fr_1.28fr] md:gap-16">
-          <Reveal>
-            <div>
-              <p className="eyebrow">٠١ / الخدمات</p>
-              <h2 className="mt-5 text-3xl font-semibold leading-tight text-lab-cream sm:text-4xl">
-                الخدمات
-              </h2>
-              <p className="body-pretty mt-4 max-w-sm text-base leading-8 text-lab-sand">
-                تركيبات ثابتة ومتحركة، حسب طلب الطبيب.
-              </p>
-              <div className="gold-rule mt-8 max-w-[8rem]" aria-hidden />
-              <Link
-                to="/services"
-                className="group mt-8 inline-flex items-center gap-2 text-sm font-medium text-lab-goldlight"
-              >
-                كل الخدمات
-                <ArrowLeft
-                  size={16}
-                  weight="bold"
-                  aria-hidden
-                  className="transition-transform duration-300 group-hover:-translate-x-1"
-                />
-              </Link>
-            </div>
-          </Reveal>
-
-          <Reveal delay={120}>
-            <ServicesList services={services} loading={loading} limit={4} />
-          </Reveal>
         </div>
       </section>
 
@@ -129,16 +78,16 @@ export function HomePage() {
           <div className="luxury-glow" />
           <div className="luxury-vignette" />
         </div>
-        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 py-20 sm:py-24 md:grid-cols-[1.15fr_0.85fr]">
+        <div className="relative mx-auto max-w-3xl px-5 py-20 text-center sm:py-24">
           <Reveal>
             <div>
-              <p className="eyebrow">فلسفة العمل</p>
-              <p className="heading-balance mt-8 max-w-2xl text-3xl font-semibold leading-[1.3] text-lab-cream sm:text-4xl lg:text-[3.1rem] lg:leading-[1.22]">
+              <p className="eyebrow justify-center">فلسفة العمل</p>
+              <p className="heading-balance mx-auto mt-8 max-w-2xl text-3xl font-semibold leading-[1.3] text-lab-cream sm:text-4xl lg:text-[3.1rem] lg:leading-[1.22]">
                 نبدأ بالتفاصيل،
                 <br className="hidden sm:block" />{' '}
                 <span className="brand-gold">وننتهي بتركيبة في مكانها.</span>
               </p>
-              <div className="gold-rule mt-10 max-w-[10rem]" aria-hidden />
+              <div className="gold-rule mx-auto mt-10 max-w-[10rem]" aria-hidden />
               <Link
                 to="/about"
                 className="group mt-8 inline-flex items-center gap-2 text-sm font-medium text-lab-goldlight"
@@ -153,16 +102,6 @@ export function HomePage() {
               </Link>
             </div>
           </Reveal>
-          <div className="luxury-stage relative mx-auto w-full max-w-[21rem]" aria-hidden="true">
-            <ToothSculpture className="relative z-10 mx-auto w-[82%] [transform:scaleX(-1)]" />
-            <GoldRing
-              className="inset-x-0 bottom-[7%] mx-auto w-full"
-              tilt="rotateX(70deg) rotateZ(14deg)"
-              duration={36}
-            />
-            <GoldSphere className="right-[8%] top-[22%] z-20 h-3.5 w-3.5 [animation-delay:0.7s]" />
-            <span className="gold-dust left-[16%] top-[24%]" />
-          </div>
         </div>
       </section>
 

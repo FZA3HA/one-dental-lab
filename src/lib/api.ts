@@ -24,7 +24,12 @@ export async function publicApi<T = unknown>(path: string, options: RequestInit 
   const res = await fetch(`${BASE}${path}`, { ...options, headers });
   const text = await res.text();
   const data = text ? (() => { try { return JSON.parse(text); } catch { return { message: text }; } })() : {};
-  if (!res.ok) throw new Error((data as { message?: string; error?: string }).message ?? `HTTP ${res.status}`);
+  if (!res.ok) {
+    const err = new Error((data as { message?: string; error?: string }).message ?? (data as { error?: string }).error ?? `HTTP ${res.status}`) as Error & { status?: number; data?: unknown };
+    err.status = res.status;
+    err.data = data;
+    throw err;
+  }
   return data as T;
 }
 

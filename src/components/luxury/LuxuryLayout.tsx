@@ -1,7 +1,18 @@
-import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { List, Phone, WhatsappLogo, X } from '@phosphor-icons/react';
-import { GoldCoin } from '@/components/Luxury';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type TouchEvent as ReactTouchEvent,
+} from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import {
+  House,
+  Info,
+  ListChecks,
+  Phone,
+  Tooth,
+  WhatsappLogo,
+} from '@phosphor-icons/react';
 import { applyDir } from '@/lib/i18n';
 import {
   BRAND,
@@ -15,48 +26,122 @@ import {
 import logoImage from '@/assets/brand/logo.png';
 
 const year = new Date().getFullYear();
+const SWIPE_THRESHOLD = 72;
 
-function navClass({ isActive }: { isActive: boolean }) {
-  return `nav-link text-sm font-medium transition-colors duration-300 ${
-    isActive ? 'is-active text-lab-goldlight' : 'text-lab-sand hover:text-lab-goldlight'
-  }`;
-}
+const NAV_ICONS = [House, Tooth, ListChecks, Info, Phone] as const;
+
+type FlipDirection = 'next' | 'prev';
 
 export function LuxuryLayout() {
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [flip, setFlip] = useState<FlipDirection>('next');
+  const [headerVisible, setHeaderVisible] = useState(true);
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const lastScroll = useRef(0);
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const currentIndex = NAV_ITEMS.findIndex((item) =>
+    item.to === '/'
+      ? location.pathname === '/'
+      : location.pathname === item.to || location.pathname.startsWith(`${item.to}/`),
+  );
 
   useEffect(() => {
     applyDir('ar');
   }, []);
 
   useEffect(() => {
-    setMenuOpen(false);
     window.scrollTo(0, 0);
+    setHeaderVisible(true);
+    lastScroll.current = 0;
   }, [location.pathname]);
 
   useEffect(() => {
-    if (!menuOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuOpen(false);
+    const onScroll = () => {
+      const y = window.scrollY;
+
+      if (y < 40) {
+        setHeaderVisible(true);
+      } else if (y > lastScroll.current + 8) {
+        setHeaderVisible(false);
+      } else if (y < lastScroll.current - 8) {
+        setHeaderVisible(true);
+      }
+
+      lastScroll.current = y;
     };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [menuOpen]);
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const flipTo = (index: number) => {
+    if (index < 0 || index >= NAV_ITEMS.length) return;
+    setFlip(index >= currentIndex ? 'next' : 'prev');
+    navigate(NAV_ITEMS[index].to);
+  };
+
+  const handleNavClick = (to: string) => {
+    const index = NAV_ITEMS.findIndex((item) => item.to === to);
+    setFlip(index >= currentIndex ? 'next' : 'prev');
+  };
+
+  const handleTouchStart = (event: ReactTouchEvent<HTMLDivElement>) => {
+    if (event.touches.length !== 1) {
+      swipeStart.current = null;
+      return;
+    }
+
+    const target = event.target as Element | null;
+    if (
+      target?.closest(
+        'a, button, input, textarea, select, video, iframe, [data-no-swipe]',
+      )
+    ) {
+      swipeStart.current = null;
+      return;
+    }
+
+    const touch = event.touches[0];
+    swipeStart.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const handleTouchEnd = (event: ReactTouchEvent<HTMLDivElement>) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+
+    if (!start || currentIndex < 0 || !event.changedTouches.length) return;
+
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+
+    if (Math.abs(dx) < SWIPE_THRESHOLD || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+
+    flipTo(currentIndex + (dx < 0 ? 1 : -1));
+  };
 
   return (
-    <div dir="rtl" lang="ar" className="min-h-screen bg-lab-night text-lab-cream">
+    <div
+      dir="rtl"
+      lang="ar"
+      className="app-shell min-h-screen bg-lab-night text-lab-cream"
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={() => {
+        swipeStart.current = null;
+      }}
+    >
       <a href="#main" className="skip-link">
         تخطى إلى المحتوى
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-lab-gold/20 bg-lab-night/90 backdrop-blur">
-        <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-4 px-5 sm:h-24">
+      <header
+        className={`site-header fixed inset-x-0 top-0 z-40 ${
+          headerVisible ? 'is-visible' : 'is-hidden'
+        }`}
+      >
+        <div className="mx-auto flex h-[4.5rem] max-w-6xl items-center justify-between gap-4 px-5 sm:h-20">
           <Link
             to="/"
             className="flex min-w-0 items-center"
@@ -65,109 +150,31 @@ export function LuxuryLayout() {
             <img
               src={logoImage}
               alt={BRAND}
-              className="h-14 w-auto shrink-0 object-contain sm:h-[4.5rem]"
+              className="h-12 w-auto shrink-0 object-contain sm:h-14"
             />
           </Link>
 
-          <nav className="hidden items-center gap-7 lg:flex" aria-label="التنقل الرئيسي">
-            {NAV_ITEMS.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === '/'}
-                className={navClass}
-              >
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-3">
-            <a
-              href={`tel:${PHONE_TEL}`}
-              aria-label={`اتصل بنا على ${PHONE_DISPLAY}`}
-              className="inline-flex items-center gap-2 border border-lab-gold/30 px-3 py-2.5 text-sm font-medium text-lab-cream transition-colors duration-300 hover:border-lab-gold hover:bg-lab-gold hover:text-lab-night sm:px-4"
-            >
-              <Phone size={15} weight="fill" aria-hidden />
-              <span>اتصل بنا</span>
-            </a>
-
-            <button
-              type="button"
-              onClick={() => setMenuOpen((open) => !open)}
-              aria-expanded={menuOpen}
-              aria-controls="mobile-nav"
-              aria-label={menuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
-              className="flex h-11 w-11 items-center justify-center border border-lab-gold/30 text-lab-cream transition-colors duration-300 hover:border-lab-gold hover:bg-lab-gold hover:text-lab-night lg:hidden"
-            >
-              {menuOpen ? <X size={20} aria-hidden /> : <List size={20} aria-hidden />}
-            </button>
-          </div>
+          <a
+            href={`tel:${PHONE_TEL}`}
+            aria-label={`اتصل بنا على ${PHONE_DISPLAY}`}
+            className="inline-flex items-center gap-2 border border-lab-gold/30 px-3 py-2.5 text-sm font-medium text-lab-cream transition-colors duration-300 hover:border-lab-gold hover:bg-lab-gold hover:text-lab-night sm:px-4"
+          >
+            <Phone size={15} weight="fill" aria-hidden />
+            <span>اتصل بنا</span>
+          </a>
         </div>
       </header>
 
-      <div
-        id="mobile-nav"
-        className={`fixed inset-x-0 bottom-0 top-20 z-30 overflow-y-auto border-t border-lab-gold/15 bg-lab-night sm:top-24 lg:hidden ${
-          menuOpen ? 'block' : 'hidden'
-        }`}
-      >
-        <div className="luxury-canvas" aria-hidden="true">
-          <div className="luxury-glow" />
-          <div className="luxury-grid" />
-        </div>
-
-        <nav className="relative mx-auto flex min-h-full max-w-6xl flex-col px-5 py-6" aria-label="قائمة التنقل">
-          {NAV_ITEMS.map((item, index) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/'}
-              onClick={() => setMenuOpen(false)}
-              className={({ isActive }) =>
-                `flex items-center justify-between gap-4 border-b border-lab-gold/15 py-5 ${
-                  isActive ? 'text-lab-goldlight' : 'text-lab-cream'
-                }`
-              }
-            >
-              <span className="flex min-w-0 items-center gap-4">
-                <GoldCoin size={34}>{arabicNumber(index + 1)}</GoldCoin>
-                <span className="truncate text-2xl font-medium">{item.label}</span>
-              </span>
-              <span aria-hidden className="h-px w-6 bg-lab-gold/40" />
-            </NavLink>
-          ))}
-
-          <div className="mt-auto border-t border-lab-gold/15 pb-20 pt-6">
-            <a
-              href={`tel:${PHONE_TEL}`}
-              aria-label={`اتصل بنا على ${PHONE_DISPLAY}`}
-              className="flex items-center gap-3 text-lab-cream"
-            >
-              <GoldCoin size={38}>
-                <Phone size={15} weight="fill" aria-hidden />
-              </GoldCoin>
-              <span>
-                <span className="block text-xs text-lab-sand">اتصل بنا</span>
-                <span dir="ltr" className="mt-1 block text-base font-medium tracking-wide">
-                  {PHONE_DISPLAY}
-                </span>
-              </span>
-            </a>
-
-            <p className="mt-5 text-sm leading-7 text-lab-sand">
-              معمل أسنان لطلبات الأطباء والعيادات.
-            </p>
-          </div>
-        </nav>
-      </div>
+      <div aria-hidden className="h-[4.5rem] sm:h-20" />
 
       <main id="main">
-        <Outlet />
+        <div key={location.pathname} className="route-flip" data-flip={flip}>
+          <Outlet />
+        </div>
       </main>
 
       <footer className="relative overflow-hidden border-t border-lab-gold/20 bg-lab-coal">
-        <div className="mx-auto max-w-6xl px-5 pb-28 pt-14 sm:pb-10">
+        <div className="mx-auto max-w-6xl px-5 pb-32 pt-14">
           <div className="grid gap-10 md:grid-cols-[1.2fr_0.8fr_0.9fr]">
             <div>
               <Link to="/" aria-label={`${BRAND} — الصفحة الرئيسية`} className="inline-flex">
@@ -187,6 +194,7 @@ export function LuxuryLayout() {
                   <li key={item.to}>
                     <Link
                       to={item.to}
+                      onClick={() => handleNavClick(item.to)}
                       className="text-lab-sand transition-colors duration-300 hover:text-lab-goldlight"
                     >
                       {item.label}
@@ -207,7 +215,6 @@ export function LuxuryLayout() {
                   >
                     <Phone size={15} weight="fill" aria-hidden />
                     <span>اتصل بنا</span>
-                    <span dir="ltr">{PHONE_DISPLAY}</span>
                   </a>
                 </li>
               </ul>
@@ -227,9 +234,16 @@ export function LuxuryLayout() {
           </div>
 
           <div className="mt-8 flex flex-col items-center border-t border-lab-gold/10 pt-8">
-            <div className="relative">
+            <div className="flex items-center gap-3">
+              <span aria-hidden className="h-px w-6 bg-lab-gold/30" />
+              <p className="text-[0.62rem] tracking-[0.22em] text-lab-sand/60">
+                <span dir="ltr">Created by FZA3HA</span>
+              </p>
+              <span aria-hidden className="h-px w-6 bg-lab-gold/30" />
+            </div>
+
+            <div className="relative mt-3.5">
               <span aria-hidden className="dev-orb-aura" />
-              <span aria-hidden className="dev-orb-orbit" />
               <a
                 href={DEVELOPER_URL}
                 target="_blank"
@@ -244,18 +258,40 @@ export function LuxuryLayout() {
                   <span>تواصل</span>
                   <span className="dev-orb-text-gold">مع المطور</span>
                 </span>
-              </a>
-            </div>
-            <div className="mt-5 flex items-center gap-3">
-              <span aria-hidden className="h-px w-6 bg-lab-gold/30" />
-              <p className="text-[0.62rem] tracking-[0.22em] text-lab-sand/60">
-                <span dir="ltr">Created by FZA3HA</span>
-              </p>
-              <span aria-hidden className="h-px w-6 bg-lab-gold/30" />
-            </div>
+              </a>            </div>
           </div>
         </div>
       </footer>
+
+      <nav aria-label="التنقل السفلي" className="mobile-dock">
+        <div className="mobile-dock-inner">
+          {NAV_ITEMS.map((item, index) => {
+            const Icon = NAV_ICONS[index];
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === '/'}
+                onClick={() => handleNavClick(item.to)}
+                className={({ isActive }) =>
+                  `mobile-dock-item ${isActive ? 'is-active' : ''}`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <Icon
+                      size={19}
+                      weight={isActive ? 'fill' : 'regular'}
+                      aria-hidden
+                    />
+                    <span>{item.label}</span>
+                  </>
+                )}
+              </NavLink>
+            );
+          })}
+        </div>
+      </nav>
 
       <a
         href={WHATSAPP_URL}
@@ -263,7 +299,7 @@ export function LuxuryLayout() {
         rel="noreferrer"
         aria-label="تواصل عبر واتساب"
         title="تواصل عبر واتساب"
-        className="fixed bottom-5 left-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-lab-green text-white shadow-[0_10px_30px_rgba(18,140,74,0.35)] ring-1 ring-lab-gold/40 transition-transform duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_rgba(18,140,74,0.45)] sm:bottom-6 sm:left-6 sm:h-16 sm:w-16"
+        className="fixed bottom-[6.4rem] left-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-lab-green text-white shadow-[0_10px_30px_rgba(18,140,74,0.35)] ring-1 ring-lab-gold/40 transition-transform duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_34px_rgba(18,140,74,0.45)] sm:left-6 sm:h-16 sm:w-16"
       >
         <span aria-hidden className="pointer-events-none absolute inset-[3px] rounded-full border border-white/15" />
         <WhatsappLogo size={28} weight="fill" aria-hidden />

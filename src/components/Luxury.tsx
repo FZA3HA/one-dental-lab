@@ -6,49 +6,6 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import markImage from '@/assets/brand/mark.png';
-
-const toothMask = { '--tooth-mask': `url(${markImage})` } as CSSProperties;
-
-export function ToothSculpture({ className = '' }: { className?: string }) {
-  return (
-    <div className={`tooth-sculpture ${className}`} style={toothMask} aria-hidden="true">
-      <span className="tooth-aura" />
-      <span className="tooth-floor" />
-      <div className="tooth-object">
-        <span className="tooth-face" />
-        <span className="tooth-glint" />
-      </div>
-    </div>
-  );
-}
-
-export function GoldRing({
-  className = '',
-  hole = 61,
-  outer = 78,
-  tilt = 'rotateX(66deg) rotateZ(-18deg)',
-  duration = 30,
-}: {
-  className?: string;
-  hole?: number;
-  outer?: number;
-  tilt?: string;
-  duration?: number;
-}) {
-  const style = {
-    '--ring-hole': `${hole}%`,
-    '--ring-outer': `${outer}%`,
-    '--ring-tilt': tilt,
-    '--ring-duration': `${duration}s`,
-  } as CSSProperties;
-
-  return <span className={`gold-ring ${className}`} style={style} aria-hidden="true" />;
-}
-
-export function GoldSphere({ className = '' }: { className?: string }) {
-  return <span className={`gold-sphere ${className}`} aria-hidden="true" />;
-}
 
 export function GoldCoin({
   children,

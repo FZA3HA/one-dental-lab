@@ -46,6 +46,9 @@ export function ServicesPage() {
               <p className="body-pretty mt-4 max-w-sm text-base leading-8 text-lab-sand">
                 التركيبات تُنفّذ حسب طلب الطبيب وتفاصيل الحالة.
               </p>
+              <p className="mt-3 max-w-sm text-xs leading-6 text-lab-sand/80">
+                اضغط على أي خدمة لعرض تفاصيلها والأعمال السابقة.
+              </p>
               <div className="gold-rule mt-8 max-w-[8rem]" aria-hidden />
             </div>
           </Reveal>

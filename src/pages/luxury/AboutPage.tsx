@@ -1,5 +1,5 @@
 import { Seo } from '@/components/Seo';
-import { GoldCoin, GoldRing, GoldSphere, Reveal } from '@/components/Luxury';
+import { GoldCoin, Reveal } from '@/components/Luxury';
 import { PageHero } from '@/components/luxury/PageHero';
 import { ContactCta } from '@/components/luxury/ContactCta';
 import { POINTS } from '@/lib/content';
@@ -26,23 +26,14 @@ export function AboutPage() {
       <section className="border-b border-lab-gold/15 bg-lab-coal">
         <div className="mx-auto grid max-w-6xl gap-12 px-5 py-16 sm:py-20 md:grid-cols-[0.95fr_1.05fr] md:gap-16">
           <Reveal>
-            <div className="luxury-stage relative mx-auto w-full max-w-md">
-              <div className="logo-frame relative z-10 p-8 sm:p-12">
+            <div className="mx-auto w-full max-w-md">
+              <div className="logo-frame relative p-8 sm:p-12">
                 <img
                   src={logoImage}
                   alt={BRAND}
                   className="mx-auto h-44 w-auto object-contain sm:h-52"
                 />
               </div>
-              <GoldRing
-                className="inset-x-0 -bottom-12 mx-auto w-[88%]"
-                hole={62}
-                outer={80}
-                tilt="rotateX(72deg) rotateZ(10deg)"
-                duration={36}
-              />
-              <GoldSphere className="absolute -right-2 top-6 z-20 h-4 w-4 [animation-delay:0.9s]" />
-              <span className="gold-dust left-[8%] top-[14%]" />
             </div>
           </Reveal>
 

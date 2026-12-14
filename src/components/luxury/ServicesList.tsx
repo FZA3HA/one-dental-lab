@@ -1,6 +1,8 @@
+import { Link } from 'react-router-dom';
+import { ArrowLeft } from '@phosphor-icons/react';
 import { GoldCoin } from '@/components/Luxury';
 import { arabicNumber } from '@/lib/site';
-import { serviceName, type Service } from '@/lib/useServices';
+import { serviceName, serviceSlug, type Service } from '@/lib/useServices';
 
 export function ServicesList({
   services,
@@ -37,14 +39,24 @@ export function ServicesList({
   return (
     <ul className="border-t border-lab-gold/20">
       {items.map((service, index) => (
-        <li
-          key={service.id}
-          className="service-row group flex items-center justify-between gap-6 border-b border-lab-gold/15 py-5 sm:py-6"
-        >
-          <span className="min-w-0 text-xl font-medium text-lab-cream transition-colors duration-300 group-hover:text-lab-goldlight sm:text-2xl">
-            {serviceName(service)}
-          </span>
-          <GoldCoin size={40}>{arabicNumber(index + 1)}</GoldCoin>
+        <li key={service.id} className="border-b border-lab-gold/15">
+          <Link
+            to={`/services/${encodeURIComponent(serviceSlug(service))}`}
+            className="service-row group flex items-center justify-between gap-6 py-5 sm:py-6"
+          >
+            <span className="min-w-0 text-xl font-medium text-lab-cream transition-colors duration-300 group-hover:text-lab-goldlight sm:text-2xl">
+              {serviceName(service)}
+            </span>
+            <span className="flex flex-none items-center gap-3">
+              <GoldCoin size={40}>{arabicNumber(index + 1)}</GoldCoin>
+              <ArrowLeft
+                size={16}
+                weight="bold"
+                aria-hidden
+                className="text-lab-gold/60 transition-transform duration-300 group-hover:-translate-x-1"
+              />
+            </span>
+          </Link>
         </li>
       ))}
     </ul>
